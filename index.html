@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en-us">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="viewport-fit=cover, width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>Frickbears Touch Controls</title>
+    <style>
+      html, body { background: #060612; margin: 0; padding: 0; height: 100vh; overflow: hidden; font-family: sans-serif; }
+      
+      /* Dummy Canvas */
+      #canvas { display: block; width: 100vw; height: 100vh; background: #111; }
+
+      /* Universal Button Style */
+      .t-btn {
+        background: rgba(20, 20, 30, 0.85); color: #fff;
+        border: 1px solid rgba(255,255,255,0.3); border-radius: 8px;
+        font-size: 16px; font-weight: bold; touch-action: none;
+        display: flex; justify-content: center; align-items: center;
+        user-select: none; -webkit-user-select: none;
+        transition: background 0.1s;
+        z-index: 9999;
+      }
+      .t-btn:active, .t-btn.pressed { background: rgba(85, 85, 95, 0.95) !important; }
+
+      /* Top UI */
+      #topUI { position: fixed; top: 10px; left: 10px; right: 10px; display: flex; justify-content: space-between; z-index: 10000; pointer-events: none; }
+      #topUI > div { pointer-events: auto; }
+      
+      .settings-group { display: flex; gap: 8px; }
+      .toggle-btn { padding: 6px 12px; font-size: 12px; cursor: pointer; border-radius: 12px; }
+      .toggle-btn.active { border-color: #bdff00; color: #bdff00; }
+      
+      #btnPause { padding: 6px 14px; font-size: 14px; border-radius: 20px; cursor: pointer; }
+
+      /* --- LAYER: NORMAL --- */
+      #layerNormal { display: none; position: fixed; inset: 0; pointer-events: none; z-index: 9000; }
+      #layerNormal.active { display: block; }
+
+      .bottom-btn {
+        position: fixed; bottom: 20px; height: 70px; width: 70px;
+        font-size: 24px; pointer-events: auto; transition: width 0.2s, left 0.2s, right 0.2s;
+      }
+      
+      #btnMask { left: 20px; background: rgba(180, 30, 30, 0.85); }
+      #btnCams { right: 20px; background: rgba(120, 120, 120, 0.85); }
+      
+      /* Expanded States */
+      .expanded { width: calc(100vw - 40px) !important; }
+      #btnMask.expanded { left: 20px; right: 20px; }
+      #btnCams.expanded { left: 20px; right: 20px; }
+
+      /* Optional Space Button */
+      #optionalSpace { position: fixed; left: 20px; bottom: 100px; width: 70px; height: 70px; pointer-events: auto; display: none; font-size: 14px; }
+
+      /* --- LAYER: PAUSE --- */
+      #layerPause { display: none; position: fixed; inset: 0; pointer-events: none; z-index: 9000; }
+      #layerPause.active { display: block; }
+      
+      #btnPauseSpace {
+        position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%);
+        width: 150px; height: 150px; border-radius: 50%; font-size: 60px; pointer-events: auto;
+      }
+
+      /* --- LAYER: CAMS --- */
+      #layerCams { display: none; position: fixed; inset: 0; pointer-events: none; z-index: 9000; }
+      #layerCams.active { display: block; }
+
+      #btnExitCams { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); width: 160px; height: 50px; pointer-events: auto; background: rgba(180, 30, 30, 0.85); }
+
+      /* Cams D-Pad */
+      #camsDpad { position: fixed; right: 20px; bottom: 20px; width: 150px; height: 150px; pointer-events: auto; }
+      #camsDpad button { position: absolute; width: 50px; height: 50px; }
+      #camsDpad .btnW { left: 50px; top: 0; }
+      #camsDpad .btnA { left: 0; top: 50px; }
+      #camsDpad .btnS { left: 50px; top: 50px; }
+      #camsDpad .btnD { left: 100px; top: 50px; }
+      #camsDpad .btnSpace { left: 0; top: 110px; width: 150px; height: 40px; }
+    </style>
+  </head>
+  <body>
+
+    <!-- Dummy Canvas (Replace with your actual engine canvas) -->
+    <canvas id="canvas"></canvas>
+
+    <!-- TOP UI -->
+    <div id="topUI">
+        <div class="settings-group">
+            <div id="btnToggleSpace" class="t-btn toggle-btn">+SPACE</div>
+            <div id="btnReset" class="t-btn toggle-btn">RESET</div>
+        </div>
+        <div id="btnPause" class="t-btn">II</div>
+    </div>
+
+    <!-- NORMAL LAYER -->
+    <div id="layerNormal" class="active">
+        <div id="btnMask" class="t-btn bottom-btn">^^</div>
+        <div id="btnCams" class="t-btn bottom-btn" style="font-size: 16px;">CAMS</div>
+        
+        <!-- Optional Space (Only shows when toggled) -->
+        <button id="optionalSpace" class="t-btn" data-key="Space" data-code="32">SPACE</button>
+    </div>
+
+    <!-- PAUSE LAYER -->
+    <div id="layerPause">
+        <!-- Big Center Button -->
+        <div id="btnPauseSpace" class="t-btn" data-key="Space" data-code="32">☄️</div>
+    </div>
+
+    <!-- CAMS LAYER -->
+    <div id="layerCams">
+        <div id="btnExitCams" class="t-btn">EXIT CAMS</div>
+        
+        <div id="camsDpad">
+            <button class="t-btn btnW" data-key="KeyW" data-code="87">W</button>
+            <button class="t-btn btnA" data-key="KeyA" data-code="65">A</button>
+            <button class="t-btn btnS" data-key="KeyS" data-code="83">S</button>
+            <button class="t-btn btnD" data-key="KeyD" data-code="68">D</button>
+            <button class="t-btn btnSpace" data-key="Space" data-code="32">SPACE</button>
+        </div>
+    </div>
+
+    <script>
+      // --- DUMMY KEYBOARD HANDLER FOR TESTING ---
+      const activeKeys = new Set();
+      const canvas = document.getElementById("canvas");
+
+      function setKey(codeStr, keyCode, down) {
+          if (down && activeKeys.has(codeStr)) return;
+          if (!down && !activeKeys.has(codeStr)) return;
+          if (down) activeKeys.add(codeStr); else activeKeys.delete(codeStr);
+
+          // Dispatch real keyboard events so GameMaker catches them
+          const ev = new KeyboardEvent(down ? "keydown" : "keyup", {
+              code: codeStr, keyCode: keyCode, which: keyCode,
+              bubbles: true, cancelable: true
+          });
+          window.dispatchEvent(ev);
+          document.dispatchEvent(ev);
+          canvas.dispatchEvent(ev);
+      }
+
+      function releaseAll() {
+          document.querySelectorAll(".t-btn").forEach(b => b.classList.remove("pressed"));
+          activeKeys.forEach(k => setKey(k, 0, false)); // Force clear
+      }
+
+      // Bind standard buttons
+      document.querySelectorAll(".t-btn[data-key]").forEach(btn => {
+          const codeStr = btn.dataset.key;
+          const keyCode = Number(btn.dataset.code);
+          
+          btn.addEventListener("touchstart", function (e) {
+              e.preventDefault(); e.stopPropagation();
+              btn.classList.add("pressed");
+              setKey(codeStr, keyCode, true);
+          }, { passive: false });
+
+          const end = function (e) {
+              e.preventDefault(); e.stopPropagation();
+              btn.classList.remove("pressed");
+              setKey(codeStr, keyCode, false);
+          };
+          btn.addEventListener("touchend", end, { passive: false });
+          btn.addEventListener("touchcancel", end, { passive: false });
+      });
+
+      // --- UI STATE MANAGEMENT ---
+      let currentState = "normal"; // normal, pause, cams
+      let maskOpen = false;
+      let spaceToggle = false;
+
+      const layerNormal = document.getElementById("layerNormal");
+      const layerPause = document.getElementById("layerPause");
+      const layerCams = document.getElementById("layerCams");
+      
+      const btnPause = document.getElementById("btnPause");
+      const btnMask = document.getElementById("btnMask");
+      const btnCams = document.getElementById("btnCams");
+      const optionalSpace = document.getElementById("optionalSpace");
+
+      function updateUI() {
+          // Hide everything first
+          layerNormal.classList.remove("active");
+          layerPause.classList.remove("active");
+          layerCams.classList.remove("active");
+          
+          if (currentState === "normal") {
+              layerNormal.classList.add("active");
+              btnPause.innerText = "II";
+              
+              if (maskOpen) {
+                  btnMask.classList.add("expanded");
+                  btnMask.innerText = "vv";
+                  btnCams.style.display = "none";
+              } else {
+                  btnMask.classList.remove("expanded");
+                  btnMask.innerText = "^^";
+                  btnCams.style.display = "flex";
+              }
+              
+              optionalSpace.style.display = (spaceToggle && !maskOpen) ? "flex" : "none";
+
+          } else if (currentState === "pause") {
+              layerPause.classList.add("active");
+              btnPause.innerText = "💨"; // Becomes ESC
+              maskOpen = false; 
+              btnMask.classList.remove("expanded");
+              
+          } else if (currentState === "cams") {
+              layerCams.classList.add("active");
+              btnPause.innerText = "II"; // Still shows II, but Cams has its own exit
+              btnMask.classList.remove("expanded");
+          }
+      }
+
+      // Pause / ESC Logic
+      btnPause.addEventListener("touchstart", function(e) {
+          e.preventDefault(); e.stopPropagation();
+          releaseAll();
+          if (currentState === "normal") {
+              currentState = "pause";
+          } else if (currentState === "pause" || currentState === "cams") {
+              currentState = "normal";
+          }
+          updateUI();
+      });
+
+      // Mask Logic
+      btnMask.addEventListener("touchstart", function(e) {
+          e.preventDefault(); e.stopPropagation();
+          maskOpen = !maskOpen;
+          setKey("Space", 32, maskOpen); // Holding the mask down
+          updateUI();
+      });
+
+      // Cams Logic
+      btnCams.addEventListener("touchstart", function(e) {
+          e.preventDefault(); e.stopPropagation();
+          currentState = "cams";
+          updateUI();
+      });
+
+      document.getElementById("btnExitCams").addEventListener("touchstart", function(e) {
+          e.preventDefault(); e.stopPropagation();
+          currentState = "normal";
+          updateUI();
+      });
+
+      // Top Settings Toggles
+      const btnToggleSpace = document.getElementById("btnToggleSpace");
+      btnToggleSpace.addEventListener("touchstart", function(e) {
+          e.preventDefault(); e.stopPropagation();
+          spaceToggle = !spaceToggle;
+          if (spaceToggle) btnToggleSpace.classList.add("active");
+          else btnToggleSpace.classList.remove("active");
+          updateUI();
+      });
+
+      const btnReset = document.getElementById("btnReset");
+      btnReset.addEventListener("touchstart", function(e) {
+          e.preventDefault(); e.stopPropagation();
+          releaseAll();
+          maskOpen = false;
+          spaceToggle = false;
+          currentState = "normal";
+          btnToggleSpace.classList.remove("active");
+          updateUI();
+      });
+
+      updateUI();
+    </script>
+  </body>
+</html>
