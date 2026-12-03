@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en-us">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="viewport-fit=cover, width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>Frickbears Touch Controls</title>
+    <style>
+      body {
+        margin: 0; padding: 0; background: #111; color: white; font-family: monospace;
+        height: 100vh; overflow: hidden; user-select: none;
+      }
+      
+      /* Button Base */
+      .btn {
+        position: fixed; border: 2px solid #fff; cursor: pointer;
+        display: flex; justify-content: center; align-items: center;
+        font-weight: bold; font-size: 24px;
+      }
+      
+      /* Top Left Toggles */
+      .top-btn { top: 10px; height: 40px; background: #222; font-size: 14px; padding: 0 10px; }
+      #btnSpace { left: 10px; }
+      #btnReset { left: 90px; }
+
+      /* Top Right Pause */
+      #btnPause { top: 10px; right: 10px; height: 40px; width: 60px; background: #222; border-radius: 20px; }
+
+      /* Bottom Left Red (Mask) */
+      #btnMask {
+        bottom: 10px; left: 10px; width: 80px; height: 80px;
+        background: #8b0000; /* Dark red */
+      }
+      /* When active, it covers a huge area */
+      #btnMask.active {
+        width: 50vw; height: 30vh; background: #cc0000;
+      }
+
+      /* Bottom Right Gray (Cams) */
+      #btnCams {
+        bottom: 10px; right: 10px; width: 80px; height: 80px;
+        background: #555;
+      }
+      #btnCams.active {
+        width: 100vw; height: 30vh; background: #777;
+      }
+
+      /* Center Pause Button (☄️) */
+      #btnSpaceCenter {
+        display: none; top: 50%; left: 50%; transform: translate(-50%, -50%);
+        width: 150px; height: 150px; border-radius: 50%; background: #222;
+        font-size: 60px;
+      }
+
+      /* Cams D-Pad */
+      #camsControls { display: none; position: fixed; right: 20px; bottom: 20px; width: 150px; height: 150px; }
+      .dpad-btn { position: absolute; width: 50px; height: 50px; background: #333; border: 1px solid #fff; }
+      .dpad-up { top: 0; left: 50px; }
+      .dpad-left { top: 50px; left: 0; }
+      .dpad-down { top: 50px; left: 50px; }
+      .dpad-right { top: 50px; left: 100px; }
+      .space-btn { top: 110px; left: 0; width: 150px; height: 40px; }
+    </style>
+  </head>
+  <body>
+
+    <!-- Top Row -->
+    <div id="btnSpace" class="btn top-btn">+SPACE</div>
+    <div id="btnReset" class="btn top-btn">RESET</div>
+    <div id="btnPause" class="btn">II</div>
+
+    <!-- Normal Screen Buttons -->
+    <div id="btnMask" class="btn">^^</div>
+    <div id="btnCams" class="btn">CAMS</div>
+
+    <!-- Pause Screen Center Button -->
+    <div id="btnSpaceCenter" class="btn">☄️</div>
+
+    <!-- Cams Screen Controls (Right side) -->
+    <div id="camsControls">
+      <div class="btn dpad-btn dpad-up">W</div>
+      <div class="btn dpad-btn dpad-left">A</div>
+      <div class="btn dpad-btn dpad-down">S</div>
+      <div class="btn dpad-btn dpad-right">D</div>
+      <div class="btn dpad-btn space-btn">SPACE</div>
+    </div>
+
+    <script>
+      const btnMask = document.getElementById("btnMask");
+      const btnCams = document.getElementById("btnCams");
+      const btnPause = document.getElementById("btnPause");
+      const btnSpaceCenter = document.getElementById("btnSpaceCenter");
+      const camsControls = document.getElementById("camsControls");
+
+      let maskActive = false;
+      let camsActive = false;
+      let isPaused = false;
+
+      // 1. Mask Logic (Turns big red, hides Cams, flips arrows)
+      btnMask.onclick = () => {
+        if (camsActive || isPaused) return;
+        maskActive = !maskActive;
+        
+        if (maskActive) {
+          btnMask.classList.add("active");
+          btnMask.innerText = "vv";
+          btnCams.style.display = "none"; // Hides Gray button completely
+        } else {
+          btnMask.classList.remove("active");
+          btnMask.innerText = "^^";
+          btnCams.style.display = "flex";
+        }
+      };
+
+      // 2. Cams Logic (Turns big gray, hides Mask, shows D-Pad)
+      btnCams.onclick = () => {
+        if (maskActive || isPaused) return;
+        camsActive = true;
+        
+        btnCams.classList.add("active");
+        btnCams.innerText = "EXIT CAMS"; // Or whatever text you want
+        btnMask.style.display = "none"; // Hides Red button completely
+        
+        // Show D-pad on right side
+        camsControls.style.display = "block";
+      };
+
+      // Exit Cams
+      document.querySelector("#btnCams").addEventListener("click", () => {
+        if (camsActive) {
+            camsActive = false;
+            btnCams.classList.remove("active");
+            btnCams.innerText = "CAMS";
+            btnMask.style.display = "flex";
+            camsControls.style.display = "none";
+        }
+      });
+
+      // 3. Pause Logic (Hides Red/Gray, turns top-right to 💨, shows ☄️ center)
+      btnPause.onclick = () => {
+        isPaused = !isPaused;
+        
+        if (isPaused) {
+            btnPause.innerText = "💨";
+            btnSpaceCenter.style.display = "flex";
+            
+            // Hide everything else
+            btnMask.style.display = "none";
+            btnCams.style.display = "none";
+            camsControls.style.display = "none";
+        } else {
+            btnPause.innerText = "II";
+            btnSpaceCenter.style.display = "none";
+            
+            // Restore normal view
+            if (maskActive) {
+                btnMask.style.display = "flex";
+                btnCams.style.display = "none";
+            } else if (camsActive) {
+                btnCams.style.display = "flex";
+                btnMask.style.display = "none";
+                camsControls.style.display = "block";
+            } else {
+                btnMask.style.display = "flex";
+                btnCams.style.display = "flex";
+            }
+        }
+      };
+    </script>
+  </body>
+</html>
